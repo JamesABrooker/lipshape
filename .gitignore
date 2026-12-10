@@ -1,0 +1,17 @@
+# Data never goes in git (see project rules)
+data/
+*.mp4
+*.npz
+*.task
+.ipynb_checkpoints/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/

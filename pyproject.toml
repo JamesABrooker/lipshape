@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lipshape"
+dynamic = ["version"]
+description = "Turn talking-face video into a compact, low-dimensional lip shape vector with head pose and speaker differences removed."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "James Brooker" }]
+requires-python = ">=3.10"
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Image Processing",
+]
+dependencies = [
+    "numpy",
+    "scipy",
+    "scikit-learn",
+    "mediapipe",
+    "opencv-python",
+]
+
+[project.optional-dependencies]
+viz = ["matplotlib"]
+dev = ["pytest", "ruff"]
+
+[project.urls]
+Repository = "https://github.com/JamesABrooker/lipshape"
+
+[tool.setuptools.dynamic]
+version = { attr = "lipshape.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+lipshape = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
