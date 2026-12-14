@@ -114,5 +114,6 @@ nose bridge and eye corners in the full-face overlay.
 
 ## Next
 
-- Quality flags: mark extra frames invalid (extreme head pose, blur, low confidence).
+- Quality flags: find frames with no face, extreme head pose or tracking jumps. Done, see
+  [quality.md](quality.md).
 - Rigid alignment: remove head pose using the `RIGID` points.
