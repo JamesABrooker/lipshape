@@ -23,3 +23,6 @@ jobs:
           ruff format --check .
       - name: Test
         run: pytest -q
+
+      - name: Install system libraries
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgles2 ffmpeg
