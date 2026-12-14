@@ -15,12 +15,48 @@ N_BLENDSHAPES = 52
 # right mouth corner, going along the lower lip to the left corner, then
 # back along the upper lip.
 LIPS_OUTER: tuple[int, ...] = (
-    61, 146, 91, 181, 84, 17, 314, 405, 321, 375,   # lower lip, R -> L
-    291, 409, 270, 269, 267, 0, 37, 39, 40, 185,    # upper lip, L -> R
+    61,
+    146,
+    91,
+    181,
+    84,
+    17,
+    314,
+    405,
+    321,
+    375,  # lower lip, R -> L
+    291,
+    409,
+    270,
+    269,
+    267,
+    0,
+    37,
+    39,
+    40,
+    185,  # upper lip, L -> R
 )
 LIPS_INNER: tuple[int, ...] = (
-    78, 95, 88, 178, 87, 14, 317, 402, 318, 324,    # lower lip, R -> L
-    308, 415, 310, 311, 312, 13, 82, 81, 80, 191,   # upper lip, L -> R
+    78,
+    95,
+    88,
+    178,
+    87,
+    14,
+    317,
+    402,
+    318,
+    324,  # lower lip, R -> L
+    308,
+    415,
+    310,
+    311,
+    312,
+    13,
+    82,
+    81,
+    80,
+    191,  # upper lip, L -> R
 )
 
 # All 40 lip points (same set as MediaPipe's FACEMESH_LIPS), sorted.
@@ -31,12 +67,12 @@ UPPER_LIP_INNER = 13
 LOWER_LIP_INNER = 14
 UPPER_LIP_OUTER = 0
 LOWER_LIP_OUTER = 17
-MOUTH_CORNER_RIGHT = 61   # subject's right
-MOUTH_CORNER_LEFT = 291   # subject's left
+MOUTH_CORNER_RIGHT = 61  # subject's right
+MOUTH_CORNER_LEFT = 291  # subject's left
 CHIN = 152
 NOSE_TIP = 1
-EYE_OUTER_RIGHT = 33      # subject's right
-EYE_OUTER_LEFT = 263      # subject's left
+EYE_OUTER_RIGHT = 33  # subject's right
+EYE_OUTER_LEFT = 263  # subject's left
 EYE_INNER_RIGHT = 133
 EYE_INNER_LEFT = 362
 
@@ -60,10 +96,11 @@ NAMED_POINTS: dict[str, int] = {
 RIGID_FOREHEAD: tuple[int, ...] = (10, 151, 9)
 RIGID_NOSE_BRIDGE: tuple[int, ...] = (168, 6, 197)
 RIGID_EYE_CORNERS: tuple[int, ...] = (
-    EYE_OUTER_RIGHT, EYE_INNER_RIGHT, EYE_INNER_LEFT, EYE_OUTER_LEFT,
+    EYE_OUTER_RIGHT,
+    EYE_INNER_RIGHT,
+    EYE_INNER_LEFT,
+    EYE_OUTER_LEFT,
 )
 RIGID_TEMPLES: tuple[int, ...] = (21, 251)
 
-RIGID: tuple[int, ...] = (
-    RIGID_FOREHEAD + RIGID_NOSE_BRIDGE + RIGID_EYE_CORNERS + RIGID_TEMPLES
-)
+RIGID: tuple[int, ...] = RIGID_FOREHEAD + RIGID_NOSE_BRIDGE + RIGID_EYE_CORNERS + RIGID_TEMPLES

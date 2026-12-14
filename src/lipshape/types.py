@@ -61,24 +61,16 @@ class LandmarkSequence:
     def _validate(self) -> None:
         t = self.points.shape[0] if self.points.ndim == 3 else -1
         if self.points.shape != (t, N_LANDMARKS, 3):
-            raise ValueError(
-                f"points must be (T, {N_LANDMARKS}, 3), got {self.points.shape}"
-            )
+            raise ValueError(f"points must be (T, {N_LANDMARKS}, 3), got {self.points.shape}")
         if self.timestamps_ms.shape != (t,):
-            raise ValueError(
-                f"timestamps_ms must be ({t},), got {self.timestamps_ms.shape}"
-            )
+            raise ValueError(f"timestamps_ms must be ({t},), got {self.timestamps_ms.shape}")
         if self.valid.shape != (t,):
             raise ValueError(f"valid must be ({t},), got {self.valid.shape}")
         if self.head_pose is not None and self.head_pose.shape != (t, 4, 4):
-            raise ValueError(
-                f"head_pose must be ({t}, 4, 4), got {self.head_pose.shape}"
-            )
+            raise ValueError(f"head_pose must be ({t}, 4, 4), got {self.head_pose.shape}")
         bs = self.blendshapes
         if bs is not None and bs.shape != (t, N_BLENDSHAPES):
-            raise ValueError(
-                f"blendshapes must be ({t}, {N_BLENDSHAPES}), got {bs.shape}"
-            )
+            raise ValueError(f"blendshapes must be ({t}, {N_BLENDSHAPES}), got {bs.shape}")
         if not self.fps > 0:
             raise ValueError(f"fps must be positive, got {self.fps}")
         if t > 1 and not np.all(np.diff(self.timestamps_ms) > 0):
