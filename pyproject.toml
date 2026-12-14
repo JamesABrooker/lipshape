@@ -51,3 +51,6 @@ target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]
+
+[project.scripts]
+lipshape = "lipshape.cli:main"
