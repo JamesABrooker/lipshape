@@ -17,7 +17,7 @@
 - Pixel coordinates keep x and y in the same units on non-square frames, which matters for alignment.
 - `z` is noisy. Treat protrusion as approximate.
 - After alignment (`lipshape.align`), points are still in pixels, but frontal, upright and centred on the rigid points: x right, y down, z away from the camera, in the reference's size. `meta["alignment"]` is present. See [alignment.md](alignment.md).
-- After normalisation, later stages work in units of inter-ocular distance, not pixels.
+- After `scale_to_iod`, points are in inter-ocular units: the outer eye corners (33, 263) are 1 apart. `meta["iod_px"]` records the distance in pixels. `SpeakerNormaliser` then gives (T, 40, 3) lip shapes in these units, minus the speaker's mean. See [normalisation.md](normalisation.md).
 
 ## Time
 
