@@ -117,9 +117,7 @@ So a whole-face glitch of about 10 px (about 0.1 inter-ocular distances on these
 crops) is caught. Smaller ones are not. Lowering `max_spike` catches smaller glitches,
 leaving less margin above normal speech.
 
-**Still to test:** the pose limits and `max_spike` are based on three clips. Before filtering
-the full dataset, check a sample of frames on either side of each limit by eye, and check
-that the pitch limit doesn't drop speakers who habitually look down (for example, mukbang).
+The full test on 1,557 clips is in [Testing the limits](#testing-the-limits-on-1557-clips).
 
 ## Head angles
 
@@ -161,6 +159,121 @@ checks can't catch a hand, microphone or food over the mouth.
 
 This matters most for the mukbang domain, where food, spoons and hands all pass through the
 mouth area. It is left for its own issue (draft below).
+
+## Testing the limits on 1,557 clips
+
+Every clip in the Wav2Lip project's KMSAV pilot (`kmsav_pilot_manifest.csv`): 30 speakers
+(one per source video), 5 domains, 212,365 frames. All are 224×224 face crops at 25 fps.
+Landmarks are in `data/kmsav_sample/` (not committed); extraction took 4 minutes on 8 cores.
+
+### How much each limit keeps
+
+Usable = has a face and passes the pose check, as a fraction of all frames. Roll is ±20°
+in every row. 9.4% of frames have no face at all, so 90.6% is the most any setting can keep.
+
+| Yaw | Pitch | Usable | Beauty | Interview | Issues | Mukbang | Science | Speakers under 50% |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 20° | 20° | 53.6% | 53.3% | 44.7% | 32.0% | 57.9% | 70.2% | 12 of 30 |
+| **30°** | **25°** | **70.1%** | 66.6% | 65.8% | 52.1% | 69.1% | 83.6% | 7 |
+| 30° | 20° | 68.5% | 66.1% | 65.6% | 48.5% | 63.1% | 83.4% | 8 |
+| 35° | 25° | 77.9% | 70.9% | 78.1% | 68.2% | 71.8% | 85.9% | 6 |
+| 35° | 20° | 76.2% | 69.8% | 77.9% | 64.5% | 65.6% | 85.7% | 6 |
+
+At the current defaults (bold), yaw causes most of the flags: 17.1% of frames with a face
+fail on yaw, 2.2% on pitch and 1.4% on roll. Almost every pitch failure is looking down
+(4,711 frames down, 50 up).
+
+### Does tracking get worse as the head turns?
+
+A 3D distance doesn't change when the head rotates. So if tracking holds up, mouth width
+(corners 61–291) divided by eye distance should stay the same at every angle, and so should
+how much the inner-lip opening (13–14) varies. Each speaker is compared with their own
+frontal frames (yaw and pitch both within ±10°). Medians across speakers, with bins
+skipped for speakers with fewer than 100 frames in them:
+
+| Yaw (either way) | Frames | Width vs frontal | Opening variation vs frontal |
+| --- | --- | --- | --- |
+| 0–10° | 68,789 | 1.00 | 1.00 |
+| 10–20° | 48,533 | 1.00 | 0.96 |
+| 20–30° | 31,776 | 1.02 | 0.94 |
+| 30–35° | 16,089 | 1.03 | 0.92 |
+| 35–40° | 7,740 | 1.05 | 0.94 |
+| 40–50° | 6,533 | 1.07 | 0.79 |
+| 50–70° | 2,871 | 1.06 | 0.83 |
+
+| Pitch (+ is down) | Frames | Width vs frontal | Opening variation vs frontal |
+| --- | --- | --- | --- |
+| −20 to −10° | 5,307 | 1.00 | 0.90 |
+| −10 to 0° | 86,450 | 1.02 | 1.04 |
+| 0–10° | 74,239 | 1.01 | 0.96 |
+| 10–20° | 13,095 | 0.99 | 0.79 |
+| 20–25° | 1,694 | 0.91 | 0.61 |
+| 25–30° | 1,010 | 0.89 | 0.51 |
+| 30–40° | 134 | 0.90 | 0.37 |
+
+- **Yaw degrades slowly.** Width reads a little too wide as the head turns: 2–3% at 30°,
+  5% at 35–40°. Mouth movement holds until about 40°, then drops by about a fifth.
+- **Looking down degrades sooner and harder.** Past 20°, width reads 9–11% too narrow and
+  the opening varies only half as much. Few speakers have frames this far down (4, then 3,
+  then 1), so these rows are less certain.
+
+### Checked by eye
+
+Contact sheets of random frames, one per speaker, with the lip contours drawn and the mouth
+zoomed:
+
+- **Yaw 25–40°:** contours sit on the lips. The far half of the mouth is foreshortened but
+  plausible.
+- **Yaw 45–60°:** the near outline is right, but the far corner and inner lip are mostly
+  guessed.
+- **Pitch 20–35° down:** this is the important one. Many of these frames are not speech:
+  drinking from a glass, a hand over the mouth or chin (contour invented over the hand),
+  eating, and one frame where the face had left the crop. The rest look fine. So looking
+  down mostly picks out eating, drinking and occlusion, not just a squashed mouth. That
+  also explains part of the drop in mouth movement above.
+
+**One speaker looks down all the time:** foHGym4mQR8 (issues domain) has a median pitch of
+24.8° (10th–90th percentile 11.5–33.2°), and their frames at 20–25° look fine. Any pitch
+limit below about 30° removes most of this speaker. That cost is real, but it is one
+speaker.
+
+### Spike check
+
+Normal speech scores almost nothing (99.9th percentile 0.00, i.e. below 0.005). 20 frames
+out of about 205,000 score above 0.05. Looking at each one with its neighbours:
+
+- **Top 4 (0.17–0.53): real one-frame errors.** A contour breaks off the lips, or one
+  frame of the crop jumps.
+- **Most of the rest (0.05–0.07): the face crop jumping for one frame** (black borders show
+  at the edge), while the landmarks stay correctly on the face. This is a fault in how the
+  clips were cropped, not in tracking, and alignment (#5) will remove it. Flagging these
+  costs nothing worth worrying about.
+- **A few are blurry or nearly lost faces**, where every frame is poor anyway.
+
+`max_spike = 0.05` stays.
+
+### Decision
+
+All defaults stay. Yaw stays at 30° rather than 35°: the stricter limit is worth the
+lost frames, to keep the width bias at or below about 2%. Pitch stays at 25° to keep
+foHGym4mQR8. Eating, drinking and hands over the mouth go to the occlusion issue instead.
+
+Evidence for each setting:
+
+
+| Setting | Kept | Evidence |
+| --- | --- | --- |
+| Yaw | 30° | 35° would keep 7.8% more frames (77.9% vs 70.1%). The cost is a 2–3% width bias, and contours that still look right. Past 40°, tracking clearly gets worse. |
+| Pitch | 25° | 20° would drop 1.6% more frames, mostly mukbang eating and drinking, but would also drop most of foHGym4mQR8's normal speech. |
+| Roll | 20° | Fine. Only 1.4% of frames fail it. |
+| Spike | 0.05 | Fine. Every flag checked was a real error or a crop jump. |
+
+### Other findings for kmsav-pipeline
+
+- **9.4% of frames have no face**, and it varies a lot by speaker: up to 45.6%
+  (tL9j8iqAyGQ, who is often in profile beyond what MediaPipe can track).
+- **Some source clips have one-frame crop jumps.** They are worth fixing upstream if the crops
+  are ever rebuilt.
 
 ## Draft issue: occlusion check
 
