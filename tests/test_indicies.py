@@ -30,9 +30,10 @@ def test_rigid_does_not_overlap_lips():
     assert set(ix.RIGID).isdisjoint(ix.LIPS_ALL)
 
 
-def test_rigid_excludes_jaw_and_nose_tip():
+def test_rigid_excludes_jaw_nose_tip_and_temples():
     assert ix.CHIN not in ix.RIGID
     assert ix.NOSE_TIP not in ix.RIGID
+    assert set(ix.RIGID).isdisjoint(ix.RIGID_TEMPLES)
 
 
 def test_named_lip_points_are_in_lip_sets():

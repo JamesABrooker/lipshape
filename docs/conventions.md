@@ -16,7 +16,8 @@
 - Frame `width` and `height` are recorded in `meta`.
 - Pixel coordinates keep x and y in the same units on non-square frames, which matters for alignment.
 - `z` is noisy. Treat protrusion as approximate.
-- After alignment and normalisation, later stages work in units of inter-ocular distance, not pixels.
+- After alignment (`lipshape.align`), points are still in pixels, but frontal, upright and centred on the rigid points: x right, y down, z away from the camera, in the reference's size. `meta["alignment"]` is present. See [alignment.md](alignment.md).
+- After normalisation, later stages work in units of inter-ocular distance, not pixels.
 
 ## Time
 
