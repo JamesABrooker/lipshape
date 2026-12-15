@@ -101,6 +101,10 @@ RIGID_EYE_CORNERS: tuple[int, ...] = (
     EYE_INNER_LEFT,
     EYE_OUTER_LEFT,
 )
+# Not in RIGID: these sit on the face outline, which MediaPipe moves when the jaw
+# opens. On 1,520 KMSAV clips they had twice the residual of the other rigid points,
+# and leaving them out halved how much mouth opening leaked into the alignment
+# (see docs/alignment.md).
 RIGID_TEMPLES: tuple[int, ...] = (21, 251)
 
-RIGID: tuple[int, ...] = RIGID_FOREHEAD + RIGID_NOSE_BRIDGE + RIGID_EYE_CORNERS + RIGID_TEMPLES
+RIGID: tuple[int, ...] = RIGID_FOREHEAD + RIGID_NOSE_BRIDGE + RIGID_EYE_CORNERS

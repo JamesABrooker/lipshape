@@ -107,8 +107,8 @@ nose bridge and eye corners in the full-face overlay.
 - **Depth (z) is noisy,** so protrusion is approximate.
 - **The inner lip can be hidden** by the teeth or tongue during wide openings.
 - **MediaPipe's face prior** may slightly smooth out extreme mouth shapes.
-- **The temple points** in `RIGID` (21, 251) sit on the face outline and may jitter when the
-  head turns. They will be re-checked in the rigid-alignment issue.
+- **The temple points** (21, 251) sit on the face outline and jitter. They were dropped from
+  `RIGID` in the rigid-alignment issue; see [alignment.md](alignment.md).
 - **Only the first face is tracked** (`num_faces=1`). Clips with several faces need cropping
   first.
 
@@ -116,4 +116,5 @@ nose bridge and eye corners in the full-face overlay.
 
 - Quality flags: find frames with no face, extreme head pose or tracking jumps. Done, see
   [quality.md](quality.md).
-- Rigid alignment: remove head pose using the `RIGID` points.
+- Rigid alignment: remove head pose using the `RIGID` points. Done, see
+  [alignment.md](alignment.md).
