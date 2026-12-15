@@ -28,7 +28,7 @@
 - `valid[t]` is `True` when MediaPipe detected exactly one face in frame `t` and its landmarks are usable.
 - When `valid[t]` is `False`, `points[t]` is NaN, `head_pose[t]` and `blendshapes[t]` are NaN, and later stages must skip or interpolate that frame.
 - Valid frames always have finite points (enforced when the object is created).
-- Quality flags (issue: quality flags) can mark more frames invalid later, e.g. for extreme head pose or blur.
+- Quality flags (extreme head pose, tracking jumps) are kept separate and do not change `valid`. See [quality.md](quality.md).
 
 ## Optional arrays
 
