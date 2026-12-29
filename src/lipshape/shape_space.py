@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from os import PathLike
 from pathlib import Path
 from typing import Any
@@ -185,12 +185,17 @@ class ShapeSpace:
 
     def save(self, path: str | PathLike[str]) -> Path:
         """Save as a compressed ``.npz`` (no pickle) and return its path."""
-        from lipshape import __version__
-
-        self._check_fitted()
+        arrays = self._to_arrays()
         path = Path(path)
         if path.suffix != ".npz":
             path = path.with_suffix(".npz")
+        np.savez_compressed(path, **arrays)
+        return path
+
+    def _to_arrays(self) -> dict[str, np.ndarray]:
+        from lipshape import __version__
+
+        self._check_fitted()
         info = {
             "lipshape_version": __version__,
             "speakers": self.speakers_,
@@ -202,38 +207,40 @@ class ShapeSpace:
             "point_shape": list(self._point_shape),
             "n_samples": self.n_samples_,
         }
-        np.savez_compressed(
-            path,
-            format_version=np.array(FORMAT_VERSION),
-            mean=self.mean_,
-            components=self.components_,
-            explained_variance=self.explained_variance_,
-            full_explained_variance_ratio=self.full_explained_variance_ratio_,
-            info_json=np.array(json.dumps(info)),
-        )
-        return path
+        return {
+            "format_version": np.array(FORMAT_VERSION),
+            "mean": self.mean_,
+            "components": self.components_,
+            "explained_variance": self.explained_variance_,
+            "full_explained_variance_ratio": self.full_explained_variance_ratio_,
+            "info_json": np.array(json.dumps(info)),
+        }
 
     @classmethod
     def load(cls, path: str | PathLike[str]) -> ShapeSpace:
         """Load a space written by :meth:`save`."""
         with np.load(path, allow_pickle=False) as data:
-            version = int(data["format_version"])
-            if version != FORMAT_VERSION:
-                raise ValueError(
-                    f"unsupported ShapeSpace format version {version} "
-                    f"(this lipshape reads {FORMAT_VERSION})"
-                )
-            info = json.loads(str(data["info_json"]))
-            space = cls(
-                variance=info["variance"],
-                n_components=info["n_components"],
-                keep_all=info["keep_all"],
-                whiten=info["whiten"],
+            return cls._from_arrays(data)
+
+    @classmethod
+    def _from_arrays(cls, data: Mapping[str, np.ndarray]) -> ShapeSpace:
+        version = int(data["format_version"])
+        if version != FORMAT_VERSION:
+            raise ValueError(
+                f"unsupported ShapeSpace format version {version} "
+                f"(this lipshape reads {FORMAT_VERSION})"
             )
-            space.mean_ = data["mean"]
-            space.components_ = data["components"]
-            space.explained_variance_ = data["explained_variance"]
-            full = data["full_explained_variance_ratio"]
+        info = json.loads(str(data["info_json"]))
+        space = cls(
+            variance=info["variance"],
+            n_components=info["n_components"],
+            keep_all=info["keep_all"],
+            whiten=info["whiten"],
+        )
+        space.mean_ = data["mean"]
+        space.components_ = data["components"]
+        space.explained_variance_ = data["explained_variance"]
+        full = data["full_explained_variance_ratio"]
         space.full_explained_variance_ratio_ = full
         space.n_components_ = len(space.components_)
         space.explained_variance_ratio_ = full[: space.n_components_]

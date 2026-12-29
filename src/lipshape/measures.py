@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -94,7 +95,7 @@ def interpolate_gaps(
     if max_gap < 0:
         raise ValueError(f"max_gap must be >= 0, got {max_gap}")
     filled = np.zeros_like(valid)
-    flat = values.reshape(len(values), -1)
+    flat = values.reshape(len(values), math.prod(values.shape[1:]))  # -1 fails if empty
     for start, stop in _runs(~valid):
         if start == 0 or stop == len(valid) or stop - start > max_gap:
             continue

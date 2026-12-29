@@ -22,7 +22,7 @@ dependencies = [
     "numpy",
     "scipy",
     "scikit-learn",
-    "mediapipe",
+    "mediapipe>=1.4,<2",
     "opencv-python",
 ]
 
