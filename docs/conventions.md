@@ -49,3 +49,5 @@ The extractor also adds `width` and `height` (pixels).
 ## File format
 
 `LandmarkSequence.save()` writes a compressed `.npz` with keys `format_version`, `points`, `fps`, `timestamps_ms`, `valid`, `meta_json`, and, if present, `head_pose` and `blendshapes`. Files are read with `allow_pickle=False`. Increase `FORMAT_VERSION` in `types.py` whenever the layout changes.
+
+`Pipeline` and `Features` files are described in [pipeline.md](pipeline.md).

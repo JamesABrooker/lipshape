@@ -260,3 +260,9 @@ def test_unknown_measure():
     for bad in ("teeth", "teeth_velocity", "velocity"):
         with pytest.raises(KeyError):
             m[bad]
+
+
+def test_no_frames_gives_no_measures():
+    seq = LandmarkSequence(np.zeros((0, 478, 3)), 25.0, np.zeros(0), np.zeros(0, bool))
+    values, valid, filled = interpolate_gaps(np.zeros((0, 4)), seq.valid, seq.timestamps_ms)
+    assert values.shape == (0, 4) and len(valid) == len(filled) == 0

@@ -165,6 +165,16 @@ class SpeakerNormaliser:
         self._stats = stats
         return self
 
+    def update(
+        self,
+        seqs_by_speaker: Mapping[str, Sequence[LandmarkSequence]],
+        frames: Mapping[str, Sequence[np.ndarray]] | None = None,
+    ) -> SpeakerNormaliser:
+        """Like :meth:`fit`, but keeps the speakers already fitted (replacing any given again)."""
+        new = SpeakerNormaliser(self.divide_std).fit(seqs_by_speaker, frames)
+        self._stats = {**self._stats, **new._stats}
+        return self
+
     def transform(self, seq: LandmarkSequence, speaker: str | None = None) -> np.ndarray:
         """Normalised (T, 40, 3) lip shapes for one aligned sequence.
 
@@ -195,13 +205,18 @@ class SpeakerNormaliser:
 
     def save(self, path: str | PathLike[str]) -> Path:
         """Save the fitted statistics as a compressed ``.npz`` and return its path."""
+        arrays = self._to_arrays()
+        path = Path(path)
+        if path.suffix != ".npz":
+            path = path.with_suffix(".npz")
+        np.savez_compressed(path, **arrays)
+        return path
+
+    def _to_arrays(self) -> dict[str, np.ndarray]:
         from lipshape import __version__
 
         if not self._stats:
             raise NotFittedError("nothing to save; call fit first")
-        path = Path(path)
-        if path.suffix != ".npz":
-            path = path.with_suffix(".npz")
         speakers = self.speakers
         meta = {
             "speakers": speakers,
@@ -209,34 +224,37 @@ class SpeakerNormaliser:
             "lip_points": list(LIP_POINTS),
             "lipshape_version": __version__,
         }
-        np.savez_compressed(
-            path,
-            format_version=np.array(FORMAT_VERSION),
-            means=np.stack([self._stats[s].mean for s in speakers]),
-            stds=np.array([self._stats[s].std for s in speakers]),
-            n_frames=np.array([self._stats[s].n_frames for s in speakers], dtype=np.int64),
-            meta_json=np.array(json.dumps(meta)),
-        )
-        return path
+        return {
+            "format_version": np.array(FORMAT_VERSION),
+            "means": np.stack([self._stats[s].mean for s in speakers]),
+            "stds": np.array([self._stats[s].std for s in speakers]),
+            "n_frames": np.array([self._stats[s].n_frames for s in speakers], dtype=np.int64),
+            "meta_json": np.array(json.dumps(meta)),
+        }
 
     @classmethod
     def load(cls, path: str | PathLike[str]) -> SpeakerNormaliser:
         """Load statistics written by :meth:`save`."""
         with np.load(path, allow_pickle=False) as data:
-            version = int(data["format_version"])
-            if version != FORMAT_VERSION:
-                raise ValueError(
-                    f"unsupported SpeakerNormaliser format version {version} "
-                    f"(this lipshape reads {FORMAT_VERSION})"
-                )
-            meta = json.loads(str(data["meta_json"]))
-            if meta["lip_points"] != list(LIP_POINTS):
-                raise ValueError("file was fitted on different lip points")
-            norm = cls(divide_std=meta["divide_std"])
-            norm._stats = {
-                s: _Stats(mean=data["means"][i], std=float(data["stds"][i]), n_frames=int(n))
-                for i, (s, n) in enumerate(zip(meta["speakers"], data["n_frames"], strict=True))
-            }
+            return cls._from_arrays(data)
+
+    @classmethod
+    def _from_arrays(cls, data: Mapping[str, np.ndarray]) -> SpeakerNormaliser:
+        version = int(data["format_version"])
+        if version != FORMAT_VERSION:
+            raise ValueError(
+                f"unsupported SpeakerNormaliser format version {version} "
+                f"(this lipshape reads {FORMAT_VERSION})"
+            )
+        meta = json.loads(str(data["meta_json"]))
+        if meta["lip_points"] != list(LIP_POINTS):
+            raise ValueError("file was fitted on different lip points")
+        norm = cls(divide_std=meta["divide_std"])
+        means, stds = data["means"], data["stds"]
+        norm._stats = {
+            s: _Stats(mean=means[i], std=float(stds[i]), n_frames=int(n))
+            for i, (s, n) in enumerate(zip(meta["speakers"], data["n_frames"], strict=True))
+        }
         return norm
 
     def _speaker(self, seq: LandmarkSequence, speaker: str | None) -> str:
