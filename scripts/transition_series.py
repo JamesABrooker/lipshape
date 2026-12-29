@@ -2,13 +2,17 @@
 
     python scripts/transition_series.py data/grid/clips.csv -o docs/img/transitions
 
-Writes five figures and transitions.json:
+Writes seven figures and transitions.json:
 
 1. aperture around word onsets by first sound, and all four measures at /b/ /p/ onsets;
 2. aperture at the end of M against N, and aperture and width through the vowels R, E, U;
 3. the /b/ /p/ onset curve for each speaker;
 4. one sentence frame by frame, with its word timings;
-5. whether there is enough data: frames per phoneme and examples per phoneme pair.
+5. frames per phoneme and examples per phoneme pair (all pairs, estimated);
+6. real phoneme-pair transitions: pairs across a word boundary with no pause, lined up on the
+   boundary from the audio at sub-frame precision (PAIR_PANELS);
+7. how many examples a pair needs for a reproducible curve (split-half correlation of its mean
+   curve), and how many pairs have that many.
 
 Measures are raw_measures on aligned landmarks, minus each speaker's mean over their good
 frames; only good frames are used. Bands are 95% confidence intervals of the mean. GRID has
@@ -59,6 +63,85 @@ LEXICON = {  # ARPAbet without stress, for GRID's 51 words
     "nine": "N AY N", "again": "AH G EH N", "now": "N AW", "please": "P L IY Z", "soon": "S UW N",
 }  # fmt: skip
 MIN_PAIR_TOKENS = 30
+
+# Phoneme pairs across a word boundary with no pause: both sounds are known from LEXICON and
+# the boundary is timed from the audio. Each panel holds the first sound fixed.
+PAIR_PANELS = {
+    "N": {("N", "B"): "/n/→/b/", ("N", "G"): "/n/→/g/", ("N", "W"): "/n/→/w/",
+          ("N", "S"): "/n/→/s/"},
+    "UW": {("UW", "B"): "/uː/→/b/", ("UW", "W"): "/uː/→/w/", ("UW", "IH"): "/uː/→/ɪ/",
+           ("UW", "AE"): "/uː/→/æ/"},
+}  # fmt: skip
+PAIR_COLOURS = ("#2a6fdb", "#e07b00", "#2a9d5c", "#999999")
+OFFSETS = np.arange(-6, 6.01, 0.5)  # frames from the exact boundary, so 20 ms steps
+RELIABLE = 0.9  # split-half correlation of a pair's mean curve
+GRID_SCALE = 33_000 / 600  # full GRID has about 33,000 usable clips
+IPA = {"AA": "ɑː", "AE": "æ", "AH": "ə", "AO": "ɔː", "AW": "aʊ", "AY": "aɪ", "CH": "tʃ",
+       "DH": "ð", "EH": "ɛ", "EY": "eɪ", "IH": "ɪ", "IY": "iː", "JH": "dʒ", "OW": "oʊ",
+       "TH": "θ", "UW": "uː", "Y": "j"}  # fmt: skip
+
+
+def ipa(pair: tuple[str, str]) -> str:
+    return "→".join(f"/{IPA.get(p, p.lower())}/" for p in pair)
+
+
+def boundaries(path: str) -> list[tuple[float, str, str]]:
+    """(frame, last sound, first sound) where one word runs into the next with no pause."""
+    rows = [line.split() for line in Path(path).read_text().splitlines() if line.strip()]
+    out = []
+    for (_, end, w1), (start, _, w2) in pairwise(rows):
+        if {w1, w2} & {"sil", "sp"} or end != start:
+            continue
+        out.append((int(end) / 1000, LEXICON[w1].split()[-1], LEXICON[w2].split()[0]))
+    return out
+
+
+def at_offsets(m: np.ndarray, frame: float) -> np.ndarray:
+    """m (T, K) linearly interpolated at frame + OFFSETS; NaN where a neighbour is missing."""
+    x = frame + OFFSETS
+    f = np.floor(x).astype(int)
+    out = np.full((len(x), m.shape[1]), np.nan)
+    ok = (f >= 0) & (f + 1 < len(m))
+    w = (x - f)[ok, None]
+    out[ok] = (1 - w) * m[f[ok]] + w * m[f[ok] + 1]
+    return out
+
+
+def collect_pairs(data, aligns: dict[str, str]):
+    """Measure curves (n, len(OFFSETS), 4) and speakers for each cross-word phoneme pair."""
+    curves, speakers = defaultdict(list), defaultdict(set)
+    for spk, clips in data.items():
+        mu = np.nanmean(np.concatenate([raw_measures(c["aligned"])[c["good"]] for c in clips]), 0)
+        for c in clips:
+            m = raw_measures(c["aligned"]) - mu
+            m[~c["good"]] = np.nan
+            for frame, a, b in boundaries(aligns[c["audio"]]):
+                x = at_offsets(m, frame)
+                if np.mean(np.isnan(x[:, 0])) < 0.25:
+                    curves[a, b].append(x)
+                    speakers[a, b].add(spk)
+    return {k: np.array(v) for k, v in curves.items()}, speakers
+
+
+def split_half(curves: np.ndarray, ns: list[int], reps: int = 300, seed: int = 0) -> np.ndarray:
+    """Correlation between the mean curves of two disjoint random sets of n examples.
+
+    Aperture and width are joined into one curve. Returns (len(ns), 3): quartiles over reps.
+    """
+    rng = np.random.default_rng(seed)
+    x = curves[:, :, :2].transpose(0, 2, 1).reshape(len(curves), -1)
+    out = np.full((len(ns), 3), np.nan)
+    for i, n in enumerate(ns):
+        if 2 * n > len(x):
+            continue
+        r = []
+        for _ in range(reps):
+            idx = rng.permutation(len(x))
+            a, b = np.nanmean(x[idx[:n]], 0), np.nanmean(x[idx[n : 2 * n]], 0)
+            ok = ~(np.isnan(a) | np.isnan(b))
+            r.append(np.corrcoef(a[ok], b[ok])[0, 1])
+        out[i] = np.percentile(r, [25, 50, 75])
+    return out
 
 
 def window(m: np.ndarray, frame: float) -> np.ndarray | None:
@@ -123,7 +206,7 @@ def mean_ci(tokens: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray, np.ndarra
 
 def plot_band(ax, t, tokens, colour, label, band=True, **kw):
     mean, lo, hi = mean_ci(tokens)
-    ax.plot(t, mean, "o-", c=colour, ms=3.5, label=label, **kw)
+    ax.plot(t, mean, "o-", c=colour, label=label, **{"ms": 3.5, **kw})
     if band:
         ax.fill_between(t, lo, hi, color=colour, alpha=0.2, lw=0)
     return mean
@@ -267,6 +350,80 @@ def main() -> None:
         "share_under_3_frames": round(float(np.mean(lengths < 3)), 3),
         "phoneme_pairs": len(counts),
         f"pairs_with_{MIN_PAIR_TOKENS}_examples_from_all_speakers": int(enough),
+    }
+
+    # 6. Real phoneme pairs, across word boundaries.
+    curves, pair_spk = collect_pairs(data, aligns)
+    tp = OFFSETS * 1000 / FPS
+    fig, axes = plt.subplots(2, 2, figsize=(14, 9), sharex=True)
+    numbers["phoneme_pairs_across_words"] = {}
+    for row, (first, panel) in zip(axes, PAIR_PANELS.items(), strict=True):
+        for ax, (j, name) in zip(row, enumerate(MEASURES[:2]), strict=True):
+            for (pair, label), colour in zip(panel.items(), PAIR_COLOURS, strict=True):
+                x = curves[pair]
+                plot_band(ax, tp, list(x[:, :, j]), colour, f"{label}, n={len(x)}", ms=0)
+            boundary_axes(ax, "ms from the boundary between the two sounds (audio)")
+            ax.set_title(f"From /{'n' if first == 'N' else 'uː'}/: {name}")
+            ax.legend(frameon=False, fontsize=10)
+    for ax in axes[0]:
+        ax.set_xlabel("")
+    fig.tight_layout()
+    fig.savefig(args.out / "fig6_phoneme_pairs.png")
+
+    # 7. How many examples does a pair need, and how many pairs have that many?
+    big = sorted((k for k, v in curves.items() if len(v) >= 80), key=lambda k: -len(curves[k]))
+    ns = [3, 5, 8, 10, 15, 20, 30, 40, 60, 80, 100]
+    needed = {}
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(14, 4.8))
+    for i, pair in enumerate(big):
+        q = split_half(curves[pair], ns)
+        ok = ~np.isnan(q[:, 1])
+        label = ipa(pair)
+        ax.plot(np.array(ns)[ok], q[ok, 1], "o-", c=plt.get_cmap("tab10")(i), label=label)
+        ax.fill_between(np.array(ns)[ok], q[ok, 0], q[ok, 2], color=plt.get_cmap("tab10")(i),
+                        alpha=0.12, lw=0)  # fmt: skip
+        reached = [n for n, r in zip(ns, q[:, 1], strict=True) if r >= RELIABLE]
+        needed[label] = reached[0] if reached else None
+    ax.axhline(RELIABLE, c="#d62728", ls="--")
+    ax.set_xscale("log")
+    ax.set_xticks(ns, [str(n) for n in ns])
+    ax.set(xlabel="examples averaged", ylabel="correlation between two independent averages",
+           ylim=(0, 1))  # fmt: skip
+    ax.set_title("How many examples make a reproducible curve?", fontsize=12)
+    ax.legend(frameon=False, fontsize=9, ncol=2, loc="lower right")
+    n_star = int(max(v for v in needed.values() if v is not None))
+    count = np.array(sorted((len(v) for v in curves.values()), reverse=True))
+    many = np.array([len(pair_spk[k]) >= 8 for k in sorted(curves, key=lambda k: -len(curves[k]))])
+    bx.bar(np.flatnonzero(many), count[many], width=1.0, color="#2a6fdb", label="8+ speakers")
+    bx.bar(np.flatnonzero(~many), count[~many], width=1.0, color="#bbb", label="fewer speakers")
+    bx.plot(range(len(count)), count * GRID_SCALE, c="#2a9d5c", lw=1.5,
+            label="projected for full GRID")  # fmt: skip
+    bx.axhline(n_star, c="#d62728", ls="--", label=f"{n_star} examples needed")
+    bx.set_yscale("log")
+    bx.set(xlabel="phoneme pairs across word boundaries, most common first", ylabel="examples")
+    have = int(np.sum((count >= n_star) & many))
+    bx.set_title(f"{have} of {len(count)} pairs have enough now; "
+                 f"{int(np.sum(count * GRID_SCALE >= n_star))} would with full GRID",
+                 fontsize=12)  # fmt: skip
+    bx.legend(frameon=False, fontsize=9)
+    fig.tight_layout()
+    fig.savefig(args.out / "fig7_how_much_data.png")
+
+    numbers["phoneme_pairs_across_words"] = {
+        "boundaries_without_pause": int(sum(len(v) for v in curves.values())),
+        "pair_types": len(curves),
+        "examples_per_pair": {
+            label: {"examples": len(curves[p]), "speakers": len(pair_spk[p])}
+            for panel in PAIR_PANELS.values()
+            for p, label in panel.items()
+        },
+        "reliability_threshold": RELIABLE,
+        "examples_needed_per_pair": needed,
+        "examples_needed": n_star,
+        "pairs_with_enough_examples_and_8_speakers": have,
+        "pairs_with_enough_examples_full_grid_projection": int(
+            np.sum(count * GRID_SCALE >= n_star)
+        ),
     }
     text = json.dumps(numbers, indent=1, ensure_ascii=False)
     (args.out / "transitions.json").write_text(text + "\n")

@@ -37,5 +37,55 @@
   "share_under_3_frames": 0.748,
   "phoneme_pairs": 145,
   "pairs_with_30_examples_from_all_speakers": 61
+ },
+ "phoneme_pairs_across_words": {
+  "boundaries_without_pause": 2941,
+  "pair_types": 100,
+  "examples_per_pair": {
+   "/n/→/b/": {
+    "examples": 209,
+    "speakers": 10
+   },
+   "/n/→/g/": {
+    "examples": 169,
+    "speakers": 10
+   },
+   "/n/→/w/": {
+    "examples": 84,
+    "speakers": 10
+   },
+   "/n/→/s/": {
+    "examples": 81,
+    "speakers": 10
+   },
+   "/uː/→/b/": {
+    "examples": 73,
+    "speakers": 9
+   },
+   "/uː/→/w/": {
+    "examples": 103,
+    "speakers": 10
+   },
+   "/uː/→/ɪ/": {
+    "examples": 83,
+    "speakers": 10
+   },
+   "/uː/→/æ/": {
+    "examples": 71,
+    "speakers": 9
+   }
+  },
+  "reliability_threshold": 0.9,
+  "examples_needed_per_pair": {
+   "/n/→/b/": 15,
+   "/n/→/g/": 5,
+   "/uː/→/w/": 10,
+   "/n/→/w/": 10,
+   "/uː/→/ɪ/": 3,
+   "/n/→/s/": 20
+  },
+  "examples_needed": 20,
+  "pairs_with_enough_examples_and_8_speakers": 38,
+  "pairs_with_enough_examples_full_grid_projection": 100
  }
 }
