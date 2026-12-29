@@ -1,0 +1,67 @@
+{
+ "vowel_tokens": {
+  "/ɑː/ (R)": 120,
+  "/iː/ (E)": 120,
+  "/uː/ (U)": 120
+ },
+ "vowel_accuracy_unseen_speakers": 0.839,
+ "vowel_confusion_rows_true": [
+  [
+   96,
+   17,
+   7
+  ],
+  [
+   14,
+   102,
+   4
+  ],
+  [
+   15,
+   1,
+   104
+  ]
+ ],
+ "vowel_medians": {
+  "/ɑː/ (R)": {
+   "aperture": 0.0114,
+   "width": -0.0091,
+   "jaw": 0.0115,
+   "protrusion": -0.003
+  },
+  "/iː/ (E)": {
+   "aperture": 0.0229,
+   "width": 0.0195,
+   "jaw": 0.0058,
+   "protrusion": 0.004
+  },
+  "/uː/ (U)": {
+   "aperture": -0.0347,
+   "width": -0.0105,
+   "jaw": -0.0158,
+   "protrusion": -0.0014
+  }
+ },
+ "closures": {
+  "/b/ /p/, word onset": {
+   "tokens": 1127,
+   "median_min_aperture": 0.0104,
+   "closed": 0.916
+  },
+  "other, word onset": {
+   "tokens": 1085,
+   "median_min_aperture": 0.0505,
+   "closed": 0.177
+  },
+  "M /ɛm/, word end": {
+   "tokens": 119,
+   "median_min_aperture": 0.0105,
+   "closed": 0.874
+  },
+  "N /ɛn/, word end": {
+   "tokens": 120,
+   "median_min_aperture": 0.0581,
+   "closed": 0.258
+  }
+ }
+}

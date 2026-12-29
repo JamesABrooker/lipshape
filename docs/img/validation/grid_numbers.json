@@ -1,0 +1,74 @@
+{
+ "speakers": 10,
+ "clips": 599,
+ "variance": {
+  "frames": 44885,
+  "speakers_train": 7,
+  "speakers_unseen": 3,
+  "components_95": 5,
+  "components_99": 9,
+  "unseen_explained": {
+   "3": 0.9166,
+   "5": 0.9715,
+   "8": 0.9874,
+   "10": 0.9919,
+   "12": 0.9948
+  }
+ },
+ "mode_variance": [
+  0.6642,
+  0.1784,
+  0.0562,
+  0.0402,
+  0.0309,
+  0.0082
+ ],
+ "speaker_leak": {
+  "chance": 10.0,
+  "splits": 5,
+  "accuracy_mean_sd": {
+   "aligned (pixels)": [
+    99.4,
+    0.2
+   ],
+   "+ scaled by eye distance": [
+    99.0,
+    0.2
+   ],
+   "+ speaker mean removed": [
+    19.3,
+    1.4
+   ]
+  }
+ },
+ "noise_floor": {
+  "pauses": 534,
+  "pause_frames": 6149,
+  "measures": {
+   "aperture": {
+    "pause_sd_raw": 0.0049,
+    "pause_sd_smoothed": 0.0058,
+    "speech_sd": 0.0531,
+    "ratio_smoothed": 9.1
+   },
+   "width": {
+    "pause_sd_raw": 0.0034,
+    "pause_sd_smoothed": 0.0032,
+    "speech_sd": 0.0396,
+    "ratio_smoothed": 12.3
+   },
+   "jaw": {
+    "pause_sd_raw": 0.007,
+    "pause_sd_smoothed": 0.0069,
+    "speech_sd": 0.063,
+    "ratio_smoothed": 9.1
+   },
+   "protrusion": {
+    "pause_sd_raw": 0.001,
+    "pause_sd_smoothed": 0.0009,
+    "speech_sd": 0.0104,
+    "ratio_smoothed": 11.7
+   }
+  }
+ }
+}
