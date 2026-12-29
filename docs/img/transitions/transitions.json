@@ -1,0 +1,41 @@
+{
+ "aperture_at_onset": {
+  "/b/ /p/ onset": {
+   "tokens": 1129,
+   "mean_at_0ms": -0.0416
+  },
+  "rounded onset (w, r, u)": {
+   "tokens": 492,
+   "mean_at_0ms": 0.0093
+  },
+  "other onset": {
+   "tokens": 1965,
+   "mean_at_0ms": 0.0285
+  }
+ },
+ "aperture_at_letter_end": {
+  "M /ɛm/ (lips close)": {
+   "tokens": 119,
+   "min_mean": -0.0446
+  },
+  "N /ɛn/ (tongue closes)": {
+   "tokens": 120,
+   "min_mean": 0.016
+  }
+ },
+ "data": {
+  "clips": 599,
+  "speakers": 10,
+  "fps": 25,
+  "phonemes": 10083,
+  "frames_per_phoneme_median": 2.31,
+  "frames_per_phoneme_p10_p90": [
+   1.5,
+   3.75
+  ],
+  "share_under_2_frames": 0.3,
+  "share_under_3_frames": 0.748,
+  "phoneme_pairs": 145,
+  "pairs_with_30_examples_from_all_speakers": 61
+ }
+}
