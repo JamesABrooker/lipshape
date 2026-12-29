@@ -75,6 +75,9 @@ directly.
   test speaker's vowel labels to weight the three equally.
 - 0.02 was chosen from KMSAV in #8, not tuned on GRID.
 
+Time series through transitions, and whether there is enough data to study them, are in
+[transitions.md](transitions.md).
+
 ## Reproduce
 
 ```bash
@@ -82,6 +85,7 @@ pip install -e ".[viz]"      # also needs ffmpeg
 python scripts/fetch_grid.py # 600 clips, about 0.3 GB, into data/grid/
 python scripts/validation_pack.py data/grid/clips.csv -o data/validation_grid --unseen 3
 python scripts/articulation_check.py data/grid/clips.csv -o data/validation_grid
+python scripts/transition_series.py data/grid/clips.csv -o docs/img/transitions
 ```
 
 One clip (`s15/bgam1s`) has no detected face, so the figures use 599. The overlay is four frames
